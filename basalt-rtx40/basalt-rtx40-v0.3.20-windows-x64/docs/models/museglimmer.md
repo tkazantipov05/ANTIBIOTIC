@@ -1,0 +1,421 @@
+# Muse Glimmer 1.5
+
+Meta's Muse Glimmer 1.5 30B (Apache-2.0): text, images and video, with Meta's DFlash 2 drafter. Runs with the same command
+as any model: `basalt serve PACK`. What it supports next to the others: [models](index.md). Rounding and quality:
+[precision](../precision/museglimmer.md).
+
+## Pack
+
+`Muse-Glimmer-1.5-30B-NVFP4.basalt` ([Hugging Face](https://huggingface.co/FahadAlAlawi/Muse-Glimmer-1.5-Basalt-RTX40), 17.98 GiB),
+or build it from Meta's NVFP4 release and its `assistant` checkpoint (the drafter) with `tools/convert/convert.py
+--checkpoint DIR --drafter DIR` (16.24 GiB without `--drafter`). Every tensor in it is the release's bytes, the vision
+tower's included, and `convert.py --verify` checks that ([model file](../model-file/museglimmer.md)).
+
+### STQ packs
+
+Dense STQ-Trellis (`PAIR1`) packs use Hadamard-rotated trellis coding and adaptive per-projection mixed-bitrate
+allocation directly from `meta-models/Muse-Glimmer-1.5-30B` BF16 (1.50 to 4.00 bpw, type IDs 192..212 in the `stq`
+section) while keeping the token embedding, output head (`1.41 GiB`), norms, ViT-G/14 vision tower (`1.61 GiB`) and
+DFlash 2 drafter (`1.74 GiB`) in their original formats ([model file](../model-file/museglimmer.md#stq-packs),
+[precision](../precision/museglimmer.md#stq-packs)). They run on a single card or across cards with `--gpu-mode split`,
+including `--spec 16`, `--max-running` continuous batching, and `--vision dynamic`. Published on
+[Hugging Face](https://huggingface.co/florian862-art/Muse-Glimmer-1.5-30B-STQ-Basalt) (4-tier lineup):
+
+| Pack | Avg bpw *(MLP / Attn)* | Text weights | File size | Target GPU tier |
+|---|---:|---:|---:|---|
+| `Muse-Glimmer-1.5-30B-STQ-3.50bpw-Attn4.00.basalt` | 3.59 *(3.50 / 4.00)* | 11.93 GiB | 15.32 GiB | 24 GB / 2× 16 GB split *(or 1× 16 GB `--spec 0`)* |
+| `Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt` | 3.09 *(3.00 / 3.50)* | 10.47 GiB | 13.86 GiB | 16 GB all-in *(+DFlash 2 + Vision + 128K KV)* |
+| `Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt` | 2.59 *(2.50 / 3.00)* | 9.00 GiB | 12.39 GiB | 12 GB *(text + 128K KV)* / 16 GB *(all-in + 256K+ KV)* |
+| `Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50.basalt` | 2.09 *(2.00 / 2.50)* | 7.54 GiB | 10.93 GiB | 12 GB all-in *(+DFlash 2 + Vision + 128K KV)* |
+
+Each `.basalt` file bundles both the `1.74 GiB` DFlash 2 drafter (loaded only when `--spec > 0`) and the `1.61 GiB`
+vision tower (staged in pinned host RAM with `--vision dynamic`, `0 GiB` idle VRAM). Prefer `--kv int8` (`~0.31 GiB`
+at 32K, `~0.95 GiB` at 128K) over `--kv nvfp4` to preserve STQ fidelity:
+
+```sh
+bin/basalt serve Muse-Glimmer-1.5-30B-STQ-3.50bpw-Attn4.00.basalt --gpu 0,1 --gpu-mode split --kv int8 --max-context 524288 --spec 16 --vision dynamic
+bin/basalt serve Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt --gpu 0 --kv int8 --max-context 131072 --spec 16 --vision dynamic --vram-reserve-mib 300
+bin/basalt serve Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt --gpu 0 --kv int8 --max-context 131072 --spec 0
+bin/basalt serve Muse-Glimmer-1.5-30B-STQ-2.00bpw-Attn2.50.basalt --gpu 0 --kv int8 --max-context 131072 --spec 16 --vision dynamic --vram-reserve-mib 300
+```
+
+### IQ3_S packs
+
+For text or vision on one GPU with one session, the [IQ3_S GGUF conversion](../model-file/museglimmer.md#iq3_s-gguf)
+also accepts a matching Q4_K DFlash 2 drafter and `--vision-from BASE.basalt`, and the same converter reads
+ISTA-DASLab's GSQ-RCO mixed-type GGUFs. The two layouts use different weights and arithmetic.
+
+Ready-made 16 GB packs are published on Hugging Face, each with a text-only and a text + vision file:
+
+- [Muse-Glimmer-1.5-30B-IQ3_S-Basalt-RTX40](https://huggingface.co/FahadAlAlawi/Muse-Glimmer-1.5-30B-IQ3_S-Basalt-RTX40): `Muse-Glimmer-1.5-30B-IQ3_S-Basalt-RTX40.basalt` (text only) and `Muse-Glimmer-1.5-30B-IQ3_S-Vision-Basalt-RTX40.basalt` (text + vision).
+- [Muse-Glimmer-1.5-30B-Uncensored-IQ3_S-Basalt-RTX40](https://huggingface.co/FahadAlAlawi/Muse-Glimmer-1.5-30B-Uncensored-IQ3_S-Basalt-RTX40): `Muse-Glimmer-1.5-30B-Uncensored-IQ3_S-Basalt-RTX40.basalt` (text only) and `Muse-Glimmer-1.5-30B-Uncensored-IQ3_S-Vision-Basalt-RTX40.basalt` (text + vision).
+
+```sh
+hf download FahadAlAlawi/Muse-Glimmer-1.5-30B-IQ3_S-Basalt-RTX40 Muse-Glimmer-1.5-30B-IQ3_S-Basalt-RTX40.basalt --local-dir models
+bin/basalt serve models/Muse-Glimmer-1.5-30B-IQ3_S-Basalt-RTX40.basalt --gpu 0 --kv nvfp4 --max-context 262144 --spec 8 --vram-reserve-mib 0
+```
+
+For the vision file, add `--vision dynamic` to the serve command.
+
+### 8-bit packs
+
+`tools/convert/convert.py --checkpoint BF16_DIR --drafter DIR --vision-from NVFP4_DIR` builds an MXFP8 pack (type 46) from
+Meta's BF16 checkpoint: the token embedding, the head and every layer's projections rounded to E4M3 codes with a
+power-of-two scale per 32 values, the norms as the checkpoint stores them. The BF16 checkpoint's tower is not converted:
+the vision tower comes from the NVFP4 release named by `--vision-from` and the drafter from its own checkpoint, both byte
+for byte as in the NVFP4 pack (30.14 GiB with both). It is served with the same command and the same options; the engine
+takes the format from the pack's tensor types ([model file](../model-file/museglimmer.md#8-bit-packs),
+[precision](../precision/museglimmer.md#8-bit-packs)). It is closer to the BF16 model than the NVFP4 pack (mean KLD 0.0084
+against 0.0493) and decodes at about half the speed ([speed](#8-bit-and-nvfp4-packs)).
+
+## Architecture
+
+The `museglimmer` architecture (code in `src/models/museglimmer`): 52 layers, 6,656 wide, dense.
+
+- **Attention:** 32 query heads, 2 key/value heads of 128. Every fourth layer (3, 7, ..., 51) attends every position with
+  no rotary positions; the other 39 attend a window of 2,048 with NeoX rotary positions. Queries and keys pass a weightless
+  RMS norm, the queries scaled by a learned constant; a sigmoid gate per query channel on the attention's output.
+- **MLP:** SwiGLU, 19,968 wide.
+- **Norms:** centered RMS norms (weight 1 + w) before and after the attention and the MLP; the embedding's rows pass a
+  weightless RMS norm.
+- **Head:** 202,048 tokens, softcapped (`20 tanh(x / 20)` after a fixed scale).
+
+## Arithmetic
+
+- **Weights:** every product reads the release's NVFP4 codes, E4M3 scales and FP32 tensor scale as stored.
+- **Decode:** the projections and the head read their weights once per window of up to 16 rows against bf16 activations;
+  the attention splits each row's keys in chunks by its own position on the fp16 tensor cores (the query as two fp16 terms)
+  and merges them, so a row's result does not depend on the rows beside it.
+- **Prompt:** chunks of up to 2,048 positions, each ending at a multiple of 2,048 (a piece that ends within its chunk's
+  first 16 rows runs as a decode window), so a prompt's rows get the same arithmetic in one call or in parts, unless a
+  part ends within a chunk's first 16 rows. Every product runs W4A4 on the FP4 tensor cores: the MLP's activations
+  rounded to NVFP4 with the release's static input scales (the SwiGLU and its rounding in one kernel), the attention
+  projections' (the normed residual, the gated attention) with per-token scales. The attention runs flash style on the
+  fp16 tensor cores. The chunk does not run the head.
+- **Prompt precision, measured:** rows whose context was read as a prompt (every 32nd assistant row of the quality
+  suite's conversations, 10,151 rows, `--kv int8`), against Meta's BF16 model and against the NVFP4 release
+  as vLLM serves it (mean KLD over the top 256 / its p99 / same top-1):
+
+  | prompt attention projections | vs BF16 | vs the NVFP4 release in vLLM |
+  | --- | --- | --- |
+  | W4A4, per-token scales (this path) | 0.0612 / 0.691 / 92.32% | 0.0430 / 0.472 / 93.60% |
+  | A16 (the release's recipe) | 0.0534 / 0.618 / 92.77% | 0.0354 / 0.383 / 94.37% |
+
+  Decode is A16 either way.
+- **STQ packs (`PAIR1`):** decode windows (`T = 1..64`) decode trellis weights on the fly against FP16 activations using
+  overflow-safe FP16 block-MMA accumulation with FP32 outer folding, preserving exact 32-bit row identity across batch and
+  window widths, CUDA graph replay, and `--gpu-mode split`. Prompt chunks keep row-invariant chunk splits; STQ activation scratch aliases onto dead attention buffers.
+
+## Memory
+
+Weights 14.6 GiB on the main card (26.8 GiB for an 8-bit pack). Each slot's caches: the 39 window layers keep rings of
+4,096 positions (the window and a chunk; 156 MiB with fp16 keys and values), and the 13 global layers grow with
+`--max-context`, up to 1,048,576:
+
+| `--kv` | per position (13 global layers) | a cell (a layer's keys, or values, at one position) |
+| --- | --- | --- |
+| `fp16` (default) | 13 KiB | 512 bytes |
+| `int8` | 6.9 KiB | 272 bytes: 256 signed codes, an fp16 scale per 64 channels |
+| `fp8` | 6.5 KiB | 256 bytes, unit-scale E4M3 |
+| `nvfp4` | 3.7 KiB | 144 bytes: 128 bytes of E2M1 codes (two channels a byte) and 16 E4M3 scale bytes, a scale per 16 channels |
+
+`nvfp4` is Meta's recipe for the release (its model card and GETTING_STARTED: global layers NVFP4 in 1x16 blocks without a
+tensor scale, sliding-window layers BF16): only the 13 global layers' cells are quantized, and the 39 rings stay fp16. A
+group's scale is its largest magnitude divided by 6 rounded to E4M3, and each channel takes the nearest E2M1 code
+(0, 0.5, 1, 1.5, 2, 3, 4 or 6, ties to the even code) against that scale; a decoded value is exact in fp16. `fp8` and `int8`
+quantize the rings too. Every reader decodes the cells to fp16 tiles for the same attention: a decode window, a prompt chunk
+(the same tensor-core kernel), the slots' batch windows, a split's cards, a parked conversation's cells (stored as
+quantized) and a tree window's kept path. A conversation on disk belongs to the cut that saved it: under another one its rings would lie
+in another order, so it is not used there and the prompt is read again.
+
+For late corrections to a long tool result, `--late-edit-checkpoint` (off by default) saves the last complete
+2,048-token chunk boundary before the turn when it is still in the sliding rings. The boundary must cover at least
+8,192 new tokens and lie at most 2,048 tokens behind the completed read. The extra save copies the window state
+and prefix IDs using spare checkpoint capacity. It adds no prompt stop. An edit can reuse it only when the
+whole saved prefix matches. The ordinary turn and root checkpoints have priority.
+
+This applies to single-slot text on one card with `--kv-resident host`, prompt caching enabled and no RAM or
+disk conversation tier. Automatic KV placement keeps the normal checkpoint schedule.
+A nonzero `--prompt-cache-every` takes precedence. At 2,048 that interval can stop the
+read up to four times and covers earlier edits, but skips boundaries within 1,024 tokens of the turn.
+For example, with a turn at position 66,558, the single late save can keep 65,536 and the interval ends at 63,488.
+
+## 16 GB cards
+
+A single 16 GB card runs the pack with a tight-fit placement and no layer offload:
+
+- The token embedding (722 MiB) is placed in mapped page-locked host RAM when the packed weights, the workspace and
+  one conversation would not fit the card's free memory. All 52 layers and the head stay on the card (13.9 GiB);
+  the embedding is a row lookup per token, so the host read costs nothing measurable.
+- Each layer's five NVFP4 projection matrices share one 4 KiB-aligned allocation, which removes the per-matrix
+  2 MiB rounding waste (~190 MiB over 52 layers).
+- With `--spec 0` the drafter's prompt buffers, scratch and cuBLAS workspace are not built, which frees about
+  240 MiB for the buffers of the context.
+- Such a tight start keeps 64 MiB of planning slack for the driver's module loads and first launches instead of
+  the usual 256 MiB; the card's remaining room goes to the context.
+
+Measured on a 16 GB card with Windows (WDDM keeps about 1 GiB out of reach): 45,056 positions with `--kv fp8`
+(41,984 `int8`, 58,368 `nvfp4`) at `--spec 0 --vram-reserve-mib 0`; decode about 35 tok/s, a 2K prompt reads at
+about 2,400 tok/s, an 8K prompt at 2,535 and a 44K prompt at 2,350 tok/s. Example:
+
+```sh
+basalt serve PACK --gpu 0 --kv fp8 --max-context 45056 --spec 0 --vram-reserve-mib 0
+```
+
+The 1.74 GiB DFlash 2 drafter does not fit beside the 13.9 GiB of text weights at short contexts without
+streaming; the loader now keeps the layers that fit and streams the rest from pinned host RAM (next section), so
+`--spec 16` (NVFP4; the native GGUF default is 8) works on a 16 GB card at medium and long contexts. The
+image/video tower also runs on such a card at 256K beside the drafter: its 1.62 GiB of weights stay in page-locked
+RAM, and a request's picture borrows a 0.72 GiB card region, 0.50 GiB of it the parked prompt path's buffers and
+0.22 GiB reserved (one fewer resident layer: 39/13 instead of 40/12 at 256K with `--kv nvfp4`). With `--vision
+--kv nvfp4 --spec 16` at 256K, `basalt-bench --seed 1` measured conv 21.6, struct 83.4, prose 15.7 and grammar
+22.7 tok/s, prefill 1590 / 1896 / 1925 / 1878 tok/s (2K / 8K / 16K / 32K), and a 112 x 112 picture encoded in
+164 ms (16 rows prefilled in 266 ms). The native GGUF layout accepts the vision tower with `--vision-from
+BASE.basalt`: the tower is staged in page-locked RAM, the picture region is planned beside the caches, and text
+layers stream from pinned RAM when the card is tight. On Linux a
+16 GB card has more of its memory free and reaches 88,064 positions with the drafter off and 153,600 with the
+drafter's buffers skipped, each before the tight slack applies.
+
+### 12 GB and 8 GB cards, and 256K context
+
+On one GPU, when the layers' slabs and the context do not fit together on the card, the loader keeps the layers
+that fit and **streams the rest from page-locked (pinned) host RAM**: each forward pass copies a streamed layer's
+260 MiB slab into one staging slab on the card, in order ahead of that layer's products. The output is bit for bit
+the same as an all-resident start. The context, head, norms, scales and (when enabled) the drafter stay on the
+card. A split (`--gpu-mode split`) still keeps every layer resident.
+
+The drafter matters even more here: one draft round copies the streamed layers once for up to the window's tokens.
+Measured on an RTX 4080 16 GB at 256K context with `--kv nvfp4` (the 16 GB setting below) and `basalt-bench
+--seed 1` (daily/agent fixtures; numbers in parentheses are draft acceptance, `struct` is the 8192-token fixture
+and `grammar` the JSON-schema tool fixture; the native GGUF pack defaults to `--spec 8`, NVFP4 to `--spec 16`):
+
+| 16 GB at 256K, `--kv nvfp4` | NVFP4 (13.9 GiB) | IQ3_S GGUF (11.68 GiB / 13.43 with drafter) |
+| --- | ---: | ---: |
+| layers on card / streamed | 40 / 12 | 52 / 0 |
+| prefill 2K / 8K / 16K / 32K tok/s | 1630 / 1924 / 1948 / 1898 | 2199 / 2154 / 2089 / 1969 |
+| decode `conv` (about 1,200 tokens) | 23 (20.4%) | 63 (40.1%) |
+| decode `struct` (8192 max, temp 0) | 88 (97.1%) | 131 (98.2%) |
+| decode `prose` (about 970 tokens) | 17 (12.8%) | 45 (24.3%) |
+| decode `grammar` (JSON schema, temp 0) | 24 (22.3%) | 62 (55.5%) |
+
+`--kv nvfp4` stores the 13 global layers in 144 bytes a position (Meta's cache layout; the window layers' rings
+stay fp16), freeing about 0.76 GiB at 256K for three more resident layers; quality is close to int8 (mean KLD
+0.0538 vs 0.0493 on [quality suite v2](../precision/museglimmer.md), top-1 92.74% vs 93.09%). With `--kv fp8`
+and an explicit `--spec 16` the same run held 37/46 layers and measured NVFP4 19 / 72 / 14 / 18 and IQ3_S 26 /
+104 / 19 / 43 (conv / struct / prose / grammar): nvfp4 KV gives +20–60% on sampled chat and prose and +20–33%
+on agent fixtures. On the native pack, `--spec 8` raises daily/prose and grammar throughput over `--spec 16`; use
+an explicit `--spec 16` if structured output matters more. On an 8-row native window the last draft is
+dropped when its selector path chance is below 0.15: sampled chat, prose and schema windows keep a shorter,
+higher-acceptance window (conv 36.7% -> 40.1%, prose 22.5% -> 24.3%, grammar 29.4% -> 32.4%, about 4-5%
+faster), while confident structured trees keep all 8 rows (98.2%, unchanged). Under a request grammar the
+native pack proposes its linear selector path instead of a tree so the grammar guard can prune illegal drafts
+and append forced continuations: the grammar fixture rose from 32.4% to 55.5% acceptance (51 -> 62 tok/s),
+and with `--spec 2` measures 71.2% acceptance at 47 tok/s. On unseeded sampled requests the chain is drawn from
+the selector's proposal distribution and the sampler keeps it by speculative rejection acceptance: at
+`--spec 8` conversation/prose acceptance is 54-55% / 45-49% (at 65-67 / 52-54 tok/s); with `--spec 2` it is
+73-77% / 62-67% acceptance at about 48 / 45 tok/s. Fixed-seed requests keep the deterministic tree path and its
+draft agreement numbers. The native GGUF start maps its
+0.54 GiB `token_embd`
+row-lookup table to page-locked host RAM, freeing its slab: with `--kv nvfp4` all 52 layers stay resident at 256K
+(52/0 above; before that mapping it held 49/3 and measured 42 / 94 / 31 / 36 tok/s). At 131K a 64-token sampled
+CLI check measured ~77 tok/s conv, ~47 prose, ~77 struct and ~63 grammar.
+
+Short 128-token greedy runs (a 5-token prompt, same output text across every row of the `--kv fp8` table below)
+show the ceiling; daily sampled chat and writing accept far fewer drafts and pay the streamed-layer copy every
+window. Smaller cards were emulated by capping the resident layers to what their free memory would hold at 256K
+(`BASALT_MUSEGLIMMER_RESIDENT_LAYERS`; 32 GB system RAM assumed, Windows keeps about 1.3 GiB of each card):
+
+| weights | card | layers on card | streamed | pinned RAM | decode |
+| --- | --- | ---: | ---: | ---: | ---: |
+| NVFP4 (13.9 GiB) | 16 GB auto | 37 | 15 | 3.80 GiB | about 57 tok/s |
+| NVFP4 | 12 GB | 21 | 31 | 7.86 GiB | about 33 tok/s |
+| NVFP4 | 8 GB | 6 | 46 | 11.66 GiB | about 22 tok/s |
+| IQ3_S GGUF (11.68 GiB) | 16 GB auto | 46 | 6 | 1.16 GiB | about 84 tok/s |
+| IQ3_S GGUF | 12 GB | 25 | 27 | 5.23 GiB | about 38 tok/s |
+| IQ3_S GGUF | 8 GB | 5 | 47 | 9.11 GiB | about 25 tok/s |
+
+Without the drafter (`--spec 0`) it is PCIe-copy bound: about 9.5 tok/s on the 16 GB card, 4 on 12 GB and 1.8 on
+8 GB with NVFP4 (the IQ3_S GGUF is somewhat faster there: 51 / 5.7 / 3.0 tok/s on 16-token greedy runs). Sampled
+`basalt-bench` `conv` on the emulated cards: NVFP4 10.1 tok/s (12 GB-like) and 7 tok/s (8 GB-like), `prose` 7.2
+tok/s on 12 GB-like; IQ3_S 12 and 8 tok/s. Prompt chunks copy each streamed layer once per 2048-token chunk, so a
+256K prompt is slow to read (minutes) but works; on a 16 GB card prefer `--kv nvfp4` (about three more resident
+layers at 256K, quality close to int8 as above), on a 12 or 8 GB card `--kv fp8` or `int8` keeps the pinned RAM
+smaller. Add `--vram-reserve-mib 0`. Example for a 16 GB card with 32 GB RAM:
+
+```sh
+basalt serve PACK --gpu 0 --kv nvfp4 --max-context 262144 --vram-reserve-mib 0
+```
+
+On 12 GB use the same line with `--kv fp8` (32 GB RAM for the pinned layers).
+
+The 16 GB table above shows that the IQ3_S GGUF layout (11.68 GiB plain, 13.43 GiB with the Q4_K DFlash 2
+drafter; text or text + vision with `--vision-from`, one slot, one card) keeps all 52 layers resident at 256K with
+the mapped embedding, streams fewer layers on smaller cards and decodes faster than NVFP4 at 256K, at lower weight
+precision. Convert it with `tools/convert/convert.py --gguf ... --out ...` (see
+[model file](../model-file/museglimmer.md#iq3_s-gguf)).
+
+`BASALT_MUSEGLIMMER_RESIDENT_LAYERS=N` lowers the number of resident layers for testing a smaller card on a
+larger one.
+
+## Slots
+
+One request runs at a time unless `--max-running N` asks for up to 64 ([running](../running.md#concurrent-requests)). A
+slot's caches, its logits and the drafter's rings come from the KV pool ([continuous batching](../architecture/continuous.md))
+while it holds a conversation, beside one conversation of the whole `--max-context`, so an idle slot costs only a few
+small buffers; the batch windows' scratch is sized for N slots' rows. `--kv-pool N` and `--kv-pool full` hold a floor as
+for every pooled model, and a start whose `--max-context` or floor does not fit is refused with the numbers.
+
+With one slot, one card, `--kv-resident host --kv int8` and a RAM conversation cache, a restored conversation
+can keep its original global keys and values in the cache budget. On the next switch only new or rewritten
+positions need copying. The sliding-window state is still saved in full. If the retained buffers no longer
+fit, the server can drop them and save the full conversation as usual. `--kv-resident auto` always saves
+the full global KV, even when all global layers end up in host memory.
+
+The running slots decode together in batch windows of up to 64 rows, which read the weights once. A request's tokens and
+log probabilities are the same alone and batched, drafted or not (greedy). Below 16 running slots each slot drafts into
+its share of the window's rows, and the slots' drafter blocks run together in passes of up to 64 rows. A round's blocks
+have the rows its longest ask needs, an even number up to 16. From 16 slots a round takes one row a slot without drafts,
+which is faster there, and those rounds skip the drafter's view of the rows: once fewer slots run, a slot's drafter reads
+its context from its first drafted round on.
+
+## Drafter
+
+A pack converted with `--drafter` carries Meta's DFlash 2 drafter (`dflash.*`, 1.74 GiB):
+five layers that read the target's hidden rows at layers 1, 13, 25, 37 and 49 and draft a block of 16 tokens in one
+pass. `--spec 16` is the default with such a pack (`--spec 0` decodes plainly); a window checks the drafts against the target,
+so greedy output is the target's token for token. With one slot and the NVFP4 pack, a greedy request at
+`--spec 16` can check up to 32 rows of repeated text or up to 64 rows of a series in one pass. This works on a
+single card and on a two-card split when both cards have room for the wider windows at the same layer cut.
+An STQ pack on one card checks up to 32 rows of either.
+These copies stay within the KV pages a regular 16-row block would need on each card. On a split, a partial series
+leaves the choice between a repeated passage and the neural drafts to the usual policy.
+When a whole series window matches and the series fills
+another window, the engine skips the intervening DFlash pass. The target checks every proposal. Sampling and
+grammars keep the regular window.
+
+## Images and video
+
+`--vision dynamic` (the only mode) reads pictures and video with the release's vision tower (a 50-layer ViT: its attention and
+second MLP products MXFP8 as released, the first MLP's NVFP4 codes widened to BF16 on the card), on the main card. The tower's weights stay in page-locked RAM and
+stream in two layers at a time. The encoder reuses the idle prompt buffers in place when the picture or frame pair fits.
+For a larger picture the prompt buffers go back to the driver while the encoder uses their space and the room kept free
+beside the caches. The tower holds no weights in VRAM between requests. What staging its kernels leaves on the
+card comes out of the card's spare (at most half of it), so `--gpu-plan` and the start size the same context. Pictures
+are sized and cut as Meta's processor does (cells of 56 pixels); a video is sampled at 2 frames a second (at most 600), each two-frame group one picture
+with its time in the prompt, each 2 x 2 square of its patches averaged as the release's video compression ratio asks
+([video](../running.md#video)).
+
+## Several cards
+
+`--gpu 0,1 --gpu-mode split` (up to 8 cards) divides the layers in order: each card holds its layers' weights and their
+cells, the main card also the embedding, the head, sampling and the drafter. Without `--gpu-share` the main card takes every layer it has
+room for at the context and the later cards the rest, so a model that nearly fits one card keeps its decode speed there;
+`--gpu-share` divides by the shares instead. The split's tokens and logits are bitwise those of one card, at every
+`--kv` ([several GPUs](../architecture/multi-gpu.md)). Uses: a context whose cells do not fit one card (1,048,576 positions
+with fp16 cells), or two 16 GB cards for the pack.
+
+For one slot on two cards with NVFP4 weights and device-resident INT8 KV, a long linear verification window can
+split each global layer's attention between both cards. Each card computes one of the two KV groups. The first
+eligible window copies the missing history for the second group. Later windows send only new cells and queries
+and return the attention output. A rewind invalidates the affected part of the copy.
+
+The split keeps its layer placement and the full KV reservation. A second copy of one group costs 288 bytes
+per position per shared layer. Only layers whose copies fit in spare memory use both cards. The rest run on the
+card that owns the layer. This applies from position 65,536 for 5–16 rows and 262,144 for 2–4 rows.
+Copying a full prefix needs at least 512 reply tokens left in the request budget. With half the prefix
+already present, 256 suffice. A current copy or one behind by at most 16 positions stays usable even
+at the end of a reply. Rewinding discards the copy from the first rewritten position onward.
+
+## Chat
+
+The dialect (`serve/models/museglimmer.py`) renders the checkpoint's template, its `Current date` line included, except that
+`<|`, `<image>` and `<video>` inside a text stay as written (the template puts a space in them). A reply
+is addressed: `<|start|>assistant to=self<|message|>` holds reasoning, `to=user` the answer, `to=commentary` an update,
+and `to=NAME` a call of tool NAME written as `<atem:function_calls>`, `<atem:invoke name="...">` and
+`<atem:parameter name="...">` blocks; the parser turns them into JSON arguments, a parameter the tool's schema types as
+other than a string read as JSON. The tool grammar holds a call from its message's start: from a header that names one of the
+request's tools, read as the parser reads it, or from a message that opens with `<atem`. So a tag cannot break off into `<|message|>` or
+lose its colon, a value's closing tag included, a framing token cannot stand in a parameter's value, and a message to a tool cannot end
+without its call. With tools offered every message names its recipient, as in training: the model may leave it out, and then tends to
+make up a tool's result in place of the call. The schema of a `json_schema` response format is stated in the system message, as the template
+writes it. Reasoning effort `low`, `medium`, `high` and `xhigh` (8, 32, 256 and 512 in the template); `max`
+is `xhigh`, `none` and `minimal` are `low`, and a number picks the nearest.
+
+With tools offered, a call drafted after prose in a `to=self` message stays plain text. To keep tags from repeating after
+`</atem:function_calls>`, the guard rules out `<` as the next nonblank character. The message can still end, and the
+answer can quote a call.
+
+A JSON response format holds the answer's message: the model reasons before it as always, with tools offered it may call one
+instead, and an update it writes first is returned with the reasoning, so the content is the JSON value alone.
+
+When a request names a session (a session header such as `x-opencode-session-id`, or `session_id`), the server pins
+the date of its first render for that session and writes the pinned date on every later render, so the prompt prefix
+and its cached KV survive midnight. A request with no session identity uses the server's date on each render. An
+explicit `"chat_template_kwargs": {"current_date": "2026-01-02"}` wins over the pin and becomes the pin for later
+requests without one; an omitted or null date uses the pinned or current date. A supplied date must be a calendar
+date in `YYYY-MM-DD` form. Pins are held in memory only (at most 1024 sessions): a restart or an eviction costs one
+re-read, and separate server processes may pin different dates around midnight. A request that never gets an
+answer pins nothing: a refusal, or an engine that died before it answered. `/apply-template` and
+`/v1/messages/count_tokens` show the pinned date when the session has one but never create a pin. If the
+conversation crosses midnight, include the new date in a later message when the answer depends on it.
+
+## Quality
+
+Against Meta's BF16 model over [quality suite v2](../precision/quality-suite.md) (417 conversations, 322,164 assistant
+rows, `--kv int8`, decode): mean KLD 0.0493, top-1 agreement 93.09% (`--kv nvfp4`: 0.0538, 92.74%); the prompt path's rows and the per-kind numbers are on
+the [precision](../precision/museglimmer.md) page. An 8-bit pack of the BF16 model over the same rows: mean KLD 0.0084,
+top-1 agreement 97.19%.
+
+## Speed
+
+| Drafter | Conversation | Structured output | Prose |
+| --- | ---: | ---: | ---: |
+| off (`--spec 0`) | 91 | 89 | 90 |
+| DFlash 2 (`--spec 16`, the default) | 292 | 999 | 199 |
+
+The drafter's acceptance on the three: 22% of the drafts in conversation, 97% in structured output, 13% in prose, about 15
+drafts a window.
+
+Prompt read, tok/s (`-p`):
+
+| Prompt | 2K | 4K | 8K | 16K | 32K | 64K | 128K |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| tok/s | 9,637 | 11,715 | 10,964 | 10,268 | 9,154 | 7,409 | 5,295 |
+
+Several requests at once (`--slots`, `tools/batch_identity.py`: each slot decodes 256 tokens of one of the three fixtures,
+all slots together), tok/s of all of them; every slot's tokens are the ones it decodes alone:
+
+| Requests | 1 | 2 | 4 | 8 | 16 | 32 | 64 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| drafter on (`--spec 16`) | 236 | 388 | 476 | 635 | 921 | 1,276 | 1,545 |
+| drafter off (`--spec 0`) | 90 | 176 | 336 | 620 | 985 | 1,277 | 1,433 |
+
+The drafter pays most where its drafts are taken: structured output accepts nearly every draft, conversation about one in
+five, prose about one in eight. From 8 requests on the drafter adds little: the two stay within 8% of each other.
+
+### 8-bit and NVFP4 packs
+
+The 8-bit pack beside the NVFP4 pack: `basalt-bench`, `--kv int8`, `--seed 1`, one RTX PRO 6000 at 600 W, each row a cold
+engine. Decode, one request at a time, tok/s (the mean of two runs):
+
+| Pack | Drafter | Conversation | Structured output | Prose |
+| --- | --- | ---: | ---: | ---: |
+| NVFP4 | off (`--spec 0`) | 99 | 97 | 99 |
+| NVFP4 | DFlash 2 (`--spec 16`) | 292 | 1,128 | 235 |
+| MXFP8 | off (`--spec 0`) | 53 | 52 | 53 |
+| MXFP8 | DFlash 2 (`--spec 16`) | 178 | 638 | 127 |
+
+A decode window reads 26.8 GiB of MXFP8 weights where the NVFP4 pack reads 14.6: 18.9 ms a window against 10.1 without
+the drafter, 23.6 against 13.2 with it. The drafter's acceptance on the three fixtures is 22%, 97% and 13% with the 8-bit
+pack and 19%, 97% and 14% with the NVFP4 pack.
+
+Prompt read, tok/s (`-p`, one run):
+
+| Pack | 2K | 4K | 8K | 16K | 32K | 64K | 128K |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| NVFP4 | 11,218 | 14,940 | 14,554 | 13,496 | 12,356 | 10,170 | 7,484 |
+| MXFP8 | 5,443 | 6,271 | 6,220 | 6,063 | 5,823 | 5,283 | 4,452 |
+
+## Not supported
+
+- `--gpu-mode peer`: a dense model has no experts to lend; it runs split.
