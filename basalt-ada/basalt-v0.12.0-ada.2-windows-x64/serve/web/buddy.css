@@ -7,7 +7,7 @@
 #chat .sal .pp { top: 0; left: 0; right: auto; width: auto; min-width: 0; padding: 4px 0; white-space: nowrap; pointer-events: auto; }
 #chat .sal .pp .mi { min-height: 36px; padding: 0 12px; }
 /* his tip, in an empty chat with Salty on: a click shows the next one. The tail points at him, --tail along the side he is on */
-#chat .bub { position: absolute; left: 0; top: 0; z-index: 1; width: max-content; max-width: min(230px, 100% - 24px); padding: 10px 12px; background: var(--basalt-800); border: 1px solid var(--line); border-radius: 10px; font: 400 var(--fs-meta)/1.45 var(--font-sans); color: var(--fg-2); text-align: start; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .8); opacity: 0; visibility: hidden; transition: opacity .18s ease, visibility 0s linear .18s; }
+#chat .bub { position: absolute; left: 0; top: 0; z-index: 1; width: max-content; max-width: min(230px, 100% - 24px); padding: 10px 12px; background: var(--basalt-800); border: 1px solid var(--line); border-radius: 10px; font: 400 var(--fs-meta)/1.45 var(--font-sans); color: var(--fg-2); text-align: start; box-shadow: 0 10px 24px -10px rgba(36, 30, 32, .14); opacity: 0; visibility: hidden; transition: opacity .18s ease, visibility 0s linear .18s; }
 #chat .bub.on { opacity: 1; visibility: visible; transition: opacity .18s ease; }
 #chat .bub::after { content: ""; position: absolute; width: 9px; height: 9px; background: inherit; border: solid var(--line); border-width: 0 1px 1px 0; }
 #chat .bub[data-side="over"]::after { left: var(--tail); bottom: -5px; transform: translateX(-50%) rotate(45deg); }

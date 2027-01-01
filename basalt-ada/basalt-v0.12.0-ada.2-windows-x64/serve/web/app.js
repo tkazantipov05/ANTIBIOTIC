@@ -18,7 +18,7 @@ const ahead = (o, k) => o == null ? undefined : o[k];
 let gid = 0;
 // a hardware chart: filled line between lo and hi; `limit` draws a dashed line at the top
 function sbChart(a, lo, hi, accent, limit) {
-  const id = `sbg${++gid}`, tint = accent ? "255,122,61" : "154,164,173";
+  const id = `sbg${++gid}`, tint = accent ? "229,71,23" : "138,128,113";
   const segs = lines(a, v => clamp(100 - (v - lo) / (hi - lo) * 100, 1, 99));
   return `<div class="sb-ch"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">`
     + `<stop offset="0" stop-color="rgba(${tint},.16)"/><stop offset="1" stop-color="rgba(${tint},.02)"/></linearGradient></defs>${baseLine}`
@@ -98,7 +98,7 @@ function drawHero(live, hist, reqs, best, slots, total) {
   fig($("#dec-v"), num(dec) ? dec.toFixed(1) : null, "tok/s");
   $("#dec-v").classList.toggle("idle", !liveDec);
   $("#dec-v").style.color = liveDec ? heatAt(Math.max(.56, clamp(dec / heatTop(best.decode && best.decode.tok_s, dec), 0, 1))) : "";
-  heroChart($("#dec-chart"), tail(hist.tok_s), liveDec ? "var(--accent)" : "var(--fg-2)", liveDec ? "rgba(255,122,61,.14)" : "rgba(154,164,173,.08)", dec);
+  heroChart($("#dec-chart"), tail(hist.tok_s), liveDec ? "var(--accent)" : "var(--fg-2)", liveDec ? "rgba(229,71,23,.14)" : "rgba(138,128,113,.08)", dec);
   hoverChart($("#dec-chart"), tail(hist.tok_s));
   const bd = best.decode, bp = bestRead(best, reqs), conv = M.conversation;
   const act = slots.filter(x => x.is_processing).length;
@@ -116,7 +116,7 @@ function drawHero(live, hist, reqs, best, slots, total) {
   $("#pre-v").classList.toggle("idle", !livePre);
   $("#pre-v").style.color = livePre ? heatAt(Math.max(.56, clamp(pre / heatTop(bp && bp.tok_s, pre), 0, 1))) : "";
   const pa = tail(hist.prefill_tok_s_mean).map(v => v > 0 ? v : v === 0 ? 0 : null);
-  heroChart($("#pre-chart"), pa, livePre ? "var(--accent)" : "var(--fg-2)", "rgba(154,164,173,.08)", pre);
+  heroChart($("#pre-chart"), pa, livePre ? "var(--accent)" : "var(--fg-2)", "rgba(138,128,113,.08)", pre);
   hoverChart($("#pre-chart"), pa);
   const lp = r && num(r.prompt_tokens) ? { tokens: fmt(r.prompt_tokens), seconds: num(r.prompt_ms) ? (r.prompt_ms / 1000).toFixed(2) : null } : null;
   const hit = r && r.prompt_tokens > 0 && num(r.reused) ? Math.round(r.reused / r.prompt_tokens * 100) : null;

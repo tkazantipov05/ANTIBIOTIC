@@ -50,7 +50,7 @@ const baseLine = `<line x1="0" y1="100" x2="100" y2="100" stroke="var(--line)" s
 function spark(a, max) {
   const segs = lines(a, v => 100 - Math.min(v, max) / max * 96 - 2);
   return `<div class="spark"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${baseLine}`
-    + segs.map(p => area(p, "rgba(154,164,173,.08)") + poly(p, `stroke="var(--fg-2)" stroke-width="1.4"`)).join("") + `</svg></div>`;
+    + segs.map(p => area(p, "rgba(138,128,113,.08)") + poly(p, `stroke="var(--fg-2)" stroke-width="1.4"`)).join("") + `</svg></div>`;
 }
 // a hero chart: one 60 s line with its fill, and the top of the axis as the only tick
 // `shown`: the number above the chart, so an idle chart's axis is not smaller than its headline
