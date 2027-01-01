@@ -11,6 +11,11 @@ packaged as two ready-to-run Windows x64 builds with a tuned **Qwen4-35B-A3B** m
 one-command launchers. The servers speak **OpenAI-compatible** and **Anthropic-compatible** APIs,
 so any standard client (OpenAI SDK, Anthropic SDK, Continue, Cline, …) works out of the box.
 
+![Basalt web console — live decode/prefill throughput, expert heatmap and request log](docs/screenshots/web-console-en.png)
+
+*Built-in web console: live decode/prefill throughput, per-request expert-usage heatmap,
+request log, slots and hardware views. More UI languages (Arabic RTL, …) in the server menu.*
+
 | Build | Version | Path | Focus |
 |---|---|---|---|
 | **Basalt-RTX40** | v0.3.20 | `basalt-rtx40/basalt-rtx40-v0.3.20-windows-x64/` | RTX 40-Series tuned build, bundled offline benchmark runner |
