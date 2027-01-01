@@ -63,6 +63,11 @@ ANTIBIOTIC/
 
 1. Place the model pack at the repository root:
    `Qwen4-35B-A3B-Uncensored-STQ-2.750bpw-12GB.basalt` (27.5 GB, STQ 2.75 bpw, 12 GB VRAM class).
+   Download it from the public Uncensored STQ lineup on Hugging Face (ships with `SHA256SUMS`):
+
+   ```bash
+   hf download svpak/Qwen4-35B-A3B-Uncensored-STQ-12GB-16GB-Basalt Qwen4-35B-A3B-Uncensored-STQ-2.750bpw-12GB.basalt --local-dir .
+   ```
 2. Run one of the launchers (they probe port 8080 first and only start if it is free):
 
    ```powershell
@@ -97,8 +102,10 @@ markdown reports under `data/bench/`. Reference numbers on an RTX 4080 16 GB are
 
 ## Model files & Git LFS
 
-- The 27.5 GB `*.basalt` model pack is **not** committed (`.gitignore`); download it separately
-  and place it at the repository root.
+- The 27.5 GB `*.basalt` model pack is **not** committed (`.gitignore`); download it from
+  [svpak/Qwen4-35B-A3B-Uncensored-STQ-12GB-16GB-Basalt](https://huggingface.co/svpak/Qwen4-35B-A3B-Uncensored-STQ-12GB-16GB-Basalt)
+  (public Uncensored STQ lineup, 2.0–4.0 bpw tiers, with `SHA256SUMS`) and place it at the
+  repository root.
 - Prebuilt binaries above GitHub's 100 MB limit (`bin/basalt.exe`, `bin/cublasLt64_13.dll`) are
   tracked with **Git LFS** (`.gitattributes`) — clone with `git lfs install` / `git clone` normally.
 - Building from source instead of using the prebuilt binaries: see
