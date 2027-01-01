@@ -1,5 +1,11 @@
 # ANTIBIOTIC — Local LLM Inference Stack for NVIDIA Ada Lovelace (RTX 40-Series)
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python: 3.12–3.14](https://img.shields.io/badge/python-3.12%E2%80%933.14-blue.svg)](https://www.python.org/downloads/)
+[![CUDA 13](https://img.shields.io/badge/CUDA-13-76B900.svg)](https://developer.nvidia.com/cuda-zone)
+[![Platform: Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D6.svg)](https://github.com/tkazantipov05/ANTIBIOTIC)
+[![API: OpenAI & Anthropic compatible](https://img.shields.io/badge/API-OpenAI%20%2B%20Anthropic%20compatible-8A2BE2.svg)](#quick-start-qwen4-35b-a3b)
+
 Production-ready, self-contained inference servers for NVIDIA **Ada Lovelace (`sm_89`)** GPUs,
 packaged as two ready-to-run Windows x64 builds with a tuned **Qwen4-35B-A3B** model pack and
 one-command launchers. The servers speak **OpenAI-compatible** and **Anthropic-compatible** APIs,
